@@ -29,22 +29,6 @@ export default function Home() {
   const [maxGrade, setMaxGrade] = useState<Grade>("V5");
   const [sessionPlan, setSessionPlan] = useState<SessionPlan | null>(null);
 
-  const handleMinGradeChange = (grade: Grade) => {
-    setMinGrade(grade);
-    // Ensure max grade is not lower than min grade
-    if (GRADES.indexOf(grade) > GRADES.indexOf(maxGrade)) {
-      setMaxGrade(grade);
-    }
-  };
-
-  const handleMaxGradeChange = (grade: Grade) => {
-    setMaxGrade(grade);
-    // Ensure min grade is not higher than max grade
-    if (GRADES.indexOf(grade) < GRADES.indexOf(minGrade)) {
-      setMinGrade(grade);
-    }
-  };
-
   const [done, setDone] = useState<number[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   function top() {
@@ -134,19 +118,12 @@ export default function Home() {
                   ))}
                 </div>
               </fieldset>
-              <fieldset>
-                <legend>03　Grade range</legend>
-                <div className={styles.group}>
-                  {[minGrade, maxGrade].map((value, i) => (
-                    <GradePicker
-                      key={i}
-                      maximum={!!i}
-                      value={value}
-                      onPick={i ? handleMaxGradeChange : handleMinGradeChange}
-                    />
-                  ))}
-                </div>
-              </fieldset>
+              <GradeRange
+                low={GRADES.indexOf(minGrade)}
+                high={GRADES.indexOf(maxGrade)}
+                setLow={setMinGrade}
+                setHigh={setMaxGrade}
+              />
               <button className={styles.cta}>
                 Generate session <span>↗</span>
               </button>
@@ -208,84 +185,97 @@ export default function Home() {
   );
 }
 
-function GradePicker({
-  maximum,
-  value,
-  onPick,
+const lastGrade = GRADES.length - 1;
+const position = (i: number) => (100 * i) / lastGrade + "%";
+
+function GradeRange({
+  low,
+  high,
+  setLow,
+  setHigh,
 }: {
-  maximum: boolean;
-  value: Grade;
-  onPick: (grade: Grade) => void;
+  low: number;
+  high: number;
+  setLow: (value: Grade) => void;
+  setHigh: (value: Grade) => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const title = maximum ? "Maximum grade" : "Minimum grade";
+  const rail = useRef<HTMLDivElement>(null);
+  const active = useRef<"low" | "high" | null>(null);
+
+  function drag(e: React.PointerEvent<HTMLDivElement>) {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const { left, width } = rail.current!.getBoundingClientRect();
+    const index = Math.max(
+      0,
+      Math.min(lastGrade, Math.round(((e.clientX - left) / width) * lastGrade)),
+    );
+    // When handles meet, the first direction of travel chooses which one moves.
+    if (!active.current) {
+      if (low === high && index === low) return;
+      active.current = index < (low + high) / 2 ? "low" : "high";
+      e.currentTarget
+        .querySelector<HTMLInputElement>("input[name=" + active.current + "]")
+        ?.focus({ preventScroll: true });
+    }
+    if (active.current === "low") setLow(GRADES[Math.min(index, high)]);
+    else setHigh(GRADES[Math.max(index, low)]);
+  }
   return (
-    <>
-      <button
-        type="button"
-        className={styles.grade}
-        aria-haspopup="dialog"
-        aria-label={title + " " + value}
-        onClick={() => {
-          const popup = ref.current!;
-          popup.showModal();
-          popup
-            .querySelector<HTMLButtonElement>("[aria-pressed=true]")
-            ?.focus();
+    <fieldset>
+      <legend className={styles.rangeLabel}>
+        03　Grade range{" "}
+        <b aria-hidden="true">
+          {GRADES[low]} – {GRADES[high]}
+        </b>
+      </legend>
+      <div
+        className={styles.slider}
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          active.current = null;
+          drag(e);
         }}
+        onPointerMove={drag}
       >
-        {maximum ? "Max" : "Min"}
-        <b>{value}</b>
-        <svg width="16" height="10" aria-hidden="true">
-          <path
-            d="M2 2L8 8L14 2"
-            stroke="currentColor"
-            fill="none"
-            strokeWidth="2"
+        <div className={styles.rail} ref={rail}>
+          <div
+            className={styles.fill}
+            style={{ left: position(low), right: position(lastGrade - high) }}
           />
-        </svg>
-      </button>
-      <dialog
-        className={styles.picker}
-        ref={ref}
-        aria-label={title}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) ref.current?.close();
-        }}
-      >
-        <section>
-          <header>
-            <h2>{title}</h2>
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={() => ref.current?.close()}
+          {GRADES.map((grade, i) => (
+            <span
+              key={grade}
+              className={styles.tick}
+              aria-hidden="true"
+              style={{ left: position(i) }}
             >
-              ×
-            </button>
-          </header>
-          <div>
-            {GRADES.map((g) => (
-              <button
-                type="button"
-                key={g}
-                aria-pressed={g === value}
-                onClick={() => {
-                  onPick(g);
-                  ref.current?.close();
-                }}
-              >
-                {g}
-              </button>
-            ))}
-          </div>
-          <p>
-            {maximum
-              ? "Picking below the minimum lowers it too."
-              : "Picking above the maximum raises it too."}
-          </p>
-        </section>
-      </dialog>
-    </>
+              {i % 2 === 0 ? grade : ""}
+            </span>
+          ))}
+          {[low, high].map((value, i) => (
+            <div
+              key={i}
+              className={styles.thumb}
+              style={{ left: position(value) }}
+            >
+              <input
+                type="range"
+                name={i ? "high" : "low"}
+                min={i ? low : 0}
+                max={i ? lastGrade : high}
+                aria-label={i ? "Maximum grade" : "Minimum grade"}
+                aria-valuetext={GRADES[value]}
+                value={value}
+                onChange={(e) =>
+                  (i ? setHigh : setLow)(GRADES[e.currentTarget.valueAsNumber])
+                }
+              />
+              <span />
+            </div>
+          ))}
+        </div>
+      </div>
+    </fieldset>
   );
 }
