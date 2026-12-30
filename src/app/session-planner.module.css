@@ -115,14 +115,84 @@
   padding: 0 14px;
   color: #b9bdb2;
 }
-.grade select {
+
+.grade {
   flex: 1;
-  text-align: right;
+  cursor: pointer;
+}
+.grade:hover,
+.grade:focus-visible {
+  border-color: var(--acid);
+  color: var(--acid);
+}
+.grade b {
+  margin-left: auto;
   font-size: 18px;
-  border: 0;
-  background: #22231f;
   color: white;
-  height: 48px;
+}
+.picker {
+  padding: 0;
+  background: #171815;
+  border: 1px solid #484a42;
+  color: #f6f7ee;
+  width: min(100%, 390px);
+  max-width: 100%;
+  border-radius: 16px;
+  max-height: 95dvh;
+}
+.picker::backdrop {
+  background: #000a;
+}
+.picker section {
+  padding: 12px 20px calc(20px + env(safe-area-inset-bottom));
+}
+.picker header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.picker h2 {
+  font-size: 20px;
+}
+.picker header button {
+  border: 0;
+  background: transparent;
+  font-size: 28px;
+  width: 44px;
+  height: 44px;
+}
+.picker div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.picker div button {
+  background: #252721;
+  border: 1px solid #484a42;
+  min-height: 50px;
+  border-radius: 6px;
+  font-weight: 650;
+}
+.picker div button:hover {
+  border-color: var(--acid);
+}
+.picker button[aria-pressed="true"] {
+  background: var(--acid);
+  color: #111;
+}
+.picker p {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #c5c8bf;
+  margin-top: 16px;
+}
+@media (max-width: 520px) {
+  .picker {
+    inset: auto 0 0;
+    margin: 0;
+    border-radius: 18px 18px 0 0;
+  }
 }
 .cta {
   background: var(--acid);

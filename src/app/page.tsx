@@ -138,22 +138,12 @@ export default function Home() {
                 <legend>03　Grade range</legend>
                 <div className={styles.group}>
                   {[minGrade, maxGrade].map((value, i) => (
-                    <label key={i} className={styles.grade}>
-                      {i ? "Max" : "Min"}
-                      <select
-                        aria-label={i ? "Maximum grade" : "Minimum grade"}
-                        value={value}
-                        onChange={(e) =>
-                          (i ? handleMaxGradeChange : handleMinGradeChange)(
-                            e.target.value as Grade,
-                          )
-                        }
-                      >
-                        {GRADES.map((g) => (
-                          <option key={g}>{g}</option>
-                        ))}
-                      </select>
-                    </label>
+                    <GradePicker
+                      key={i}
+                      maximum={!!i}
+                      value={value}
+                      onPick={i ? handleMaxGradeChange : handleMinGradeChange}
+                    />
                   ))}
                 </div>
               </fieldset>
@@ -215,5 +205,87 @@ export default function Home() {
         </section>
       </div>
     </main>
+  );
+}
+
+function GradePicker({
+  maximum,
+  value,
+  onPick,
+}: {
+  maximum: boolean;
+  value: Grade;
+  onPick: (grade: Grade) => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const title = maximum ? "Maximum grade" : "Minimum grade";
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.grade}
+        aria-haspopup="dialog"
+        aria-label={title + " " + value}
+        onClick={() => {
+          const popup = ref.current!;
+          popup.showModal();
+          popup
+            .querySelector<HTMLButtonElement>("[aria-pressed=true]")
+            ?.focus();
+        }}
+      >
+        {maximum ? "Max" : "Min"}
+        <b>{value}</b>
+        <svg width="16" height="10" aria-hidden="true">
+          <path
+            d="M2 2L8 8L14 2"
+            stroke="currentColor"
+            fill="none"
+            strokeWidth="2"
+          />
+        </svg>
+      </button>
+      <dialog
+        className={styles.picker}
+        ref={ref}
+        aria-label={title}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) ref.current?.close();
+        }}
+      >
+        <section>
+          <header>
+            <h2>{title}</h2>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => ref.current?.close()}
+            >
+              ×
+            </button>
+          </header>
+          <div>
+            {GRADES.map((g) => (
+              <button
+                type="button"
+                key={g}
+                aria-pressed={g === value}
+                onClick={() => {
+                  onPick(g);
+                  ref.current?.close();
+                }}
+              >
+                {g}
+              </button>
+            ))}
+          </div>
+          <p>
+            {maximum
+              ? "Picking below the minimum lowers it too."
+              : "Picking above the maximum raises it too."}
+          </p>
+        </section>
+      </dialog>
+    </>
   );
 }
