@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useState, FormEvent, useRef } from "react";
+import Board from "./Board";
 import styles from "./session-planner.module.css";
 import { Mood, Goal, Grade, SessionPlan } from "./types";
 import { generateSessionPlan } from "./sessionPlans";
@@ -44,141 +45,175 @@ export default function Home() {
     }
   };
 
-  const generateSession = (e: FormEvent) => {
+  const [done, setDone] = useState<number[]>([]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  function top() {
+    heading.current?.focus();
+    window.scrollTo(0, 0);
+  }
+  function generateSession(e: FormEvent) {
     e.preventDefault();
-    const plan = generateSessionPlan(mood, goal, minGrade, maxGrade);
-    setSessionPlan(plan);
-  };
-
+    setSessionPlan(generateSessionPlan(mood, goal, minGrade, maxGrade));
+    setDone([]);
+    top();
+  }
+  const goals: Goal[] = ["Power", "Technique", "Endurance", "Fun"];
+  const moods: Mood[] = ["Fresh", "Normal", "Tired"];
+  const count = mood === "Fresh" ? 4 : mood === "Tired" ? 2 : 3;
+  const steps = sessionPlan
+    ? [
+        { name: "Warm-up", grade: "", text: sessionPlan.warmups.join(" · ") },
+        ...sessionPlan.climbs.map((c) => ({
+          name: c.name,
+          grade: c.grade,
+          text: c.description,
+        })),
+        { name: "Final drill", grade: "", text: sessionPlan.drill },
+      ]
+    : [];
+  const current = steps.findIndex((_, i) => !done.includes(i));
   return (
-    <main className={styles.container}>
-      <h1 className={styles.title}>KilterCoach</h1>
-
-      <form onSubmit={generateSession} className={styles.form}>
-        <div className={styles.formGroup}>
-          <label className={styles.label}>How are you feeling today?</label>
-          <div className={styles.radioGroup}>
-            {(["Fresh", "Normal", "Tired"] as Mood[]).map((option) => (
-              <div key={option}>
-                <input
-                  type="radio"
-                  id={`mood-${option}`}
-                  name="mood"
-                  value={option}
-                  checked={mood === option}
-                  onChange={(e) => setMood(e.target.value as Mood)}
-                  className={styles.radioInput}
-                />
-                <label htmlFor={`mood-${option}`} className={styles.radioLabel}>
-                  {option}
-                </label>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className={styles.formGroup}>
-          <label className={styles.label}>
-            What&apos;s your goal for today?
-          </label>
-          <div className={styles.radioGroup}>
-            {(["Power", "Technique", "Endurance", "Fun"] as Goal[]).map(
-              (option) => (
-                <div key={option}>
-                  <input
-                    type="radio"
-                    id={`goal-${option}`}
-                    name="goal"
-                    value={option}
-                    checked={goal === option}
-                    onChange={(e) => setGoal(e.target.value as Goal)}
-                    className={styles.radioInput}
-                  />
-                  <label
-                    htmlFor={`goal-${option}`}
-                    className={styles.radioLabel}
-                  >
-                    {option}
-                  </label>
+    <main className={styles.shell}>
+      <div className={styles.wall}>
+        <Board focus={goals.indexOf(goal)} />
+      </div>
+      <div className={styles.wrap}>
+        <header className={styles.brand}>
+          <i aria-hidden="true" /> KilterCoach
+        </header>
+        <section className={styles.panel}>
+          <h1 ref={heading} tabIndex={-1}>
+            {sessionPlan ? "Your" : "Build your"} <em>session</em>
+          </h1>
+          {!sessionPlan ? (
+            <form onSubmit={generateSession}>
+              <fieldset>
+                <legend>01　Energy</legend>
+                <div className={styles.group}>
+                  {moods.map((v, i) => (
+                    <label key={v}>
+                      <input
+                        type="radio"
+                        name="energy"
+                        checked={mood === v}
+                        onChange={() => setMood(v)}
+                      />
+                      <span>
+                        <svg width="20" height="18" aria-hidden="true">
+                          {[0, 1, 2].map((n) => (
+                            <rect
+                              key={n}
+                              x={n * 6}
+                              y={12 - n * 5}
+                              width="4"
+                              height={6 + n * 5}
+                              fill="currentColor"
+                              opacity={n < 3 - i ? 1 : 0.25}
+                            />
+                          ))}
+                        </svg>
+                        {v}
+                      </span>
+                    </label>
+                  ))}
                 </div>
-              )
-            )}
-          </div>
-        </div>
-
-        <div className={styles.formGroup}>
-          <label className={styles.label}>Grade Range</label>
-          <div className={styles.gradeRange}>
-            <div>
-              <label className={styles.gradeLabel}>Minimum Grade</label>
-              <div className={styles.gradeSelectWrapper}>
-                <select
-                  className={styles.gradeSelect}
-                  value={minGrade}
-                  onChange={(e) =>
-                    handleMinGradeChange(e.target.value as Grade)
+              </fieldset>
+              <fieldset>
+                <legend>02　Focus</legend>
+                <div className={styles.group}>
+                  {goals.map((v) => (
+                    <label key={v}>
+                      <input
+                        type="radio"
+                        name="goal"
+                        checked={goal === v}
+                        onChange={() => setGoal(v)}
+                      />
+                      <span>{v}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>03　Grade range</legend>
+                <div className={styles.group}>
+                  {[minGrade, maxGrade].map((value, i) => (
+                    <label key={i} className={styles.grade}>
+                      {i ? "Max" : "Min"}
+                      <select
+                        aria-label={i ? "Maximum grade" : "Minimum grade"}
+                        value={value}
+                        onChange={(e) =>
+                          (i ? handleMaxGradeChange : handleMinGradeChange)(
+                            e.target.value as Grade,
+                          )
+                        }
+                      >
+                        {GRADES.map((g) => (
+                          <option key={g}>{g}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <button className={styles.cta}>
+                Generate session <span>↗</span>
+              </button>
+              <p className={styles.caption}>
+                Warm-up　/　{count} problems　/　1 drill
+              </p>
+            </form>
+          ) : (
+            <>
+              <div className={styles.settings}>
+                {mood} · {goal} · {minGrade}–{maxGrade}
+                <button
+                  onClick={() => {
+                    setSessionPlan(null);
+                    top();
+                  }}
+                >
+                  Edit setup
+                </button>
+              </div>
+              <p className={styles.progress} role="status">
+                {current === -1
+                  ? "Session complete"
+                  : done.length + " / " + steps.length + " complete"}
+              </p>
+              {steps.map((s, i) => (
+                <button
+                  type="button"
+                  className={styles.step}
+                  aria-current={current === i ? "step" : undefined}
+                  aria-pressed={done.includes(i)}
+                  key={i}
+                  onClick={() =>
+                    setDone((d) =>
+                      d.includes(i) ? d.filter((x) => x !== i) : [...d, i],
+                    )
                   }
                 >
-                  {GRADES.map((grade) => (
-                    <option key={grade} value={grade}>
-                      {grade}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div>
-              <label className={styles.gradeLabel}>Maximum Grade</label>
-              <div className={styles.gradeSelectWrapper}>
-                <select
-                  className={styles.gradeSelect}
-                  value={maxGrade}
-                  onChange={(e) =>
-                    handleMaxGradeChange(e.target.value as Grade)
-                  }
-                >
-                  {GRADES.map((grade) => (
-                    <option key={grade} value={grade}>
-                      {grade}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <button type="submit" className={styles.button}>
-          Generate Session
-        </button>
-      </form>
-
-      {sessionPlan && (
-        <div className={styles.sessionPlan}>
-          <h2 className={styles.sectionTitle}>Warm-up</h2>
-          <ul className={styles.warmupList}>
-            {sessionPlan.warmups.map((warmup, index) => (
-              <li key={index}>{warmup}</li>
-            ))}
-          </ul>
-
-          <h2 className={styles.sectionTitle}>Main Session</h2>
-          <div className={styles.climbCards}>
-            {sessionPlan.climbs.map((climb, index) => (
-              <div key={index} className={styles.climbCard}>
-                <h3>
-                  {climb.name}{" "}
-                  <span className={styles.climbGrade}>({climb.grade})</span>
-                </h3>
-                <p>{climb.description}</p>
-              </div>
-            ))}
-          </div>
-
-          <h2 className={styles.sectionTitle}>Technique Drill</h2>
-          <div className={styles.drill}>{sessionPlan.drill}</div>
-        </div>
-      )}
+                  <b>
+                    {done.includes(i) ? "✓" : String(i + 1).padStart(2, "0")}
+                  </b>
+                  <span>
+                    <strong>{s.name}</strong>
+                    {s.text}
+                  </span>
+                  <b>{s.grade}</b>
+                </button>
+              ))}
+              <form onSubmit={generateSession}>
+                <button className={styles.cta}>
+                  Generate another <span>↻</span>
+                </button>
+              </form>
+            </>
+          )}
+        </section>
+      </div>
     </main>
   );
 }
