@@ -174,24 +174,33 @@
   margin: 0;
 }
 .thumb span {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--acid);
+  border: 5px solid var(--acid);
+  background: #161814;
   box-shadow: 0 0 0 2px #121310;
+  transition:
+    transform 140ms ease-out,
+    box-shadow 140ms ease-out;
 }
-.thumb span:before {
-  content: "";
-  width: 3px;
-  height: 10px;
-  border-inline: 2px solid #263612;
+.thumb[data-dragging] span {
+  transform: scale(1.15);
+  box-shadow:
+    0 0 0 2px #121310,
+    0 0 13px 3px #c0ff3859;
 }
+@media (prefers-reduced-motion: reduce) {
+  .thumb span {
+    transition: none;
+  }
+}
+.thumb[data-dragging],
 .thumb:focus-within {
   z-index: 1;
 }
-.thumb input:focus-visible + span {
+.thumb:not([data-dragging]) input:focus-visible + span {
   outline: 2px solid white;
   outline-offset: 3px;
 }
@@ -199,6 +208,7 @@
   .thumb span {
     width: 22px;
     height: 22px;
+    border-width: 4px;
   }
 }
 .cta {

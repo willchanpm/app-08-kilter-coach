@@ -200,7 +200,7 @@ function GradeRange({
   setHigh: (value: Grade) => void;
 }) {
   const rail = useRef<HTMLDivElement>(null);
-  const active = useRef<"low" | "high" | null>(null);
+  const [active, setActive] = useState<"low" | "high" | null>(null);
 
   function drag(e: React.PointerEvent<HTMLDivElement>) {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
@@ -210,14 +210,17 @@ function GradeRange({
       Math.min(lastGrade, Math.round(((e.clientX - left) / width) * lastGrade)),
     );
     // When handles meet, the first direction of travel chooses which one moves.
-    if (!active.current) {
+    let handle = active;
+    if (!handle) {
       if (low === high && index === low) return;
-      active.current = index < (low + high) / 2 ? "low" : "high";
-      e.currentTarget
-        .querySelector<HTMLInputElement>("input[name=" + active.current + "]")
-        ?.focus({ preventScroll: true });
+      handle = index < (low + high) / 2 ? "low" : "high";
+      setActive(handle);
+      if (e.pointerType === "mouse")
+        e.currentTarget
+          .querySelector<HTMLInputElement>("input[name=" + handle + "]")
+          ?.focus({ preventScroll: true });
     }
-    if (active.current === "low") setLow(GRADES[Math.min(index, high)]);
+    if (handle === "low") setLow(GRADES[Math.min(index, high)]);
     else setHigh(GRADES[Math.max(index, low)]);
   }
   return (
@@ -233,10 +236,10 @@ function GradeRange({
         onPointerDown={(e) => {
           if (!e.isPrimary || e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
-          active.current = null;
           drag(e);
         }}
         onPointerMove={drag}
+        onLostPointerCapture={() => setActive(null)}
       >
         <div className={styles.rail} ref={rail}>
           <div
@@ -257,6 +260,7 @@ function GradeRange({
             <div
               key={i}
               className={styles.thumb}
+              data-dragging={active === (i ? "high" : "low") || undefined}
               style={{ left: position(value) }}
             >
               <input
